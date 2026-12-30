@@ -106,15 +106,20 @@ export function retirement({ currentAge, retirementAge, currentSavings = 0, mont
 }
 
 /** House purchase: payment, running costs, total interest, rent-vs-buy. */
-export function housePurchase({ price, deposit, annualRatePct, years, annualRunningCostPct = 1.5, monthlyRent = 0, rentInflationPct = 0, homeAppreciationPct = 0 }) {
+export function housePurchase({ price, deposit, annualRatePct, years, annualRunningCostPct = 1.5, monthlyRent = 0, rentInflationPct = 0, homeAppreciationPct = 0, buyingCostsPct = 0, sellingCostsPct = 0, depositReturnPct = 0 }) {
   const loan = Math.max(0, price - deposit);
   const payment = loanPayment({ principal: loan, annualRatePct, years });
   const totalPaid = payment * years * 12;
   const totalInterest = totalPaid - loan;
   const monthlyRunning = (price * annualRunningCostPct) / 100 / 12;
-  // Rent-vs-buy: compare cumulative net cost of owning (payments + running
-  // + deposit opportunity cost ignored, minus equity/appreciation) vs rent.
-  // Simplified and labelled as such in the UI.
+  const buyingCosts = (price * buyingCostsPct) / 100;
+  // Rent-vs-buy: cumulative net cost of owning vs cumulative rent.
+  // Owning cost = deposit + buying costs (closing / stamp duty) + loan
+  // payments + running costs + the return the deposit could have earned
+  // invested, minus equity recovered on sale after selling costs.
+  // Omitting transaction and opportunity costs made break-even "year 1"
+  // on both country defaults (Batch 0 audit, 2026-12-27) — they are
+  // inputs with country defaults in the UI, not hidden assumptions.
   let breakEvenYear = null;
   if (monthlyRent > 0) {
     let rentCum = 0;
@@ -128,12 +133,14 @@ export function housePurchase({ price, deposit, annualRatePct, years, annualRunn
         if (balance > 0) balance = Math.max(0, balance * (1 + r) - payment);
       }
       const homeValue = price * Math.pow(1 + homeAppreciationPct / 100, y);
-      const equity = homeValue - balance;
-      const ownNetCost = deposit + Math.min(y, years) * 12 * payment + y * 12 * monthlyRunning - equity;
+      const equityAfterSelling = homeValue * (1 - sellingCostsPct / 100) - balance;
+      const depositOpportunityCost = deposit * (Math.pow(1 + depositReturnPct / 100, y) - 1);
+      const ownNetCost = deposit + buyingCosts + Math.min(y, years) * 12 * payment
+        + y * 12 * monthlyRunning + depositOpportunityCost - equityAfterSelling;
       if (ownNetCost <= rentCum) { breakEvenYear = y; break; }
     }
   }
-  return { loan, payment, monthlyRunning, totalMonthlyCost: payment + monthlyRunning, totalInterest, totalPaid, breakEvenYear };
+  return { loan, payment, monthlyRunning, totalMonthlyCost: payment + monthlyRunning, totalInterest, totalPaid, buyingCosts, breakEvenYear };
 }
 
 /** Car loan: payment, total interest, total cost vs cash price. */

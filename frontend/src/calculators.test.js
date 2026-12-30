@@ -67,6 +67,15 @@ test('housePurchase: payment plus running costs, interest total', () => {
   assert.ok(r.breakEvenYear === null || (r.breakEvenYear >= 1 && r.breakEvenYear <= 40));
 });
 
+test('housePurchase: break-even includes transaction and opportunity costs', () => {
+  // Country defaults from the UI. Without these costs break-even was
+  // year 1 on both (Batch 0 audit); with them it is year 6 / year 7.
+  const us = housePurchase({ price: 450000, deposit: 90000, annualRatePct: 6.5, years: 30, annualRunningCostPct: 1.8, monthlyRent: 2200, rentInflationPct: 3, homeAppreciationPct: 3, buyingCostsPct: 2, sellingCostsPct: 6, depositReturnPct: 5 });
+  assert.equal(us.breakEvenYear, 6);
+  const india = housePurchase({ price: 12000000, deposit: 2400000, annualRatePct: 8.8, years: 20, annualRunningCostPct: 1, monthlyRent: 35000, rentInflationPct: 5, homeAppreciationPct: 6, buyingCostsPct: 7, sellingCostsPct: 2, depositReturnPct: 8 });
+  assert.equal(india.breakEvenYear, 7);
+});
+
 test('carLoan: total cost exceeds cash price by the interest', () => {
   const r = carLoan({ price: 30000, deposit: 5000, annualRatePct: 8, years: 5 });
   near(r.totalPaid - 30000, r.totalInterest, 0.01);

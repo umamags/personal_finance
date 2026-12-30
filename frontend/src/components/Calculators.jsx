@@ -8,14 +8,14 @@ const DEFAULTS = {
     investment: { lumpSum: 5000, monthly: 500, years: 20, annualReturnPct: 7, inflationPct: 2.5, feePct: 0.2 },
     education: { childAge: 5, targetAge: 18, costToday: 120000, educationInflationPct: 4, currentSavings: 10000, annualReturnPct: 6 },
     retirement: { currentAge: 40, retirementAge: 65, currentSavings: 150000, monthlySaving: 1000, annualReturnPct: 7, monthlySpendingToday: 5000, inflationPct: 2.5, lifeExpectancy: 90 },
-    house: { price: 450000, deposit: 90000, annualRatePct: 6.5, years: 30, annualRunningCostPct: 1.8, monthlyRent: 2200, rentInflationPct: 3, homeAppreciationPct: 3 },
+    house: { price: 450000, deposit: 90000, annualRatePct: 6.5, years: 30, annualRunningCostPct: 1.8, monthlyRent: 2200, rentInflationPct: 3, homeAppreciationPct: 3, buyingCostsPct: 2, sellingCostsPct: 6, depositReturnPct: 5 },
     car: { price: 35000, deposit: 5000, annualRatePct: 7.5, years: 5 },
   },
   india: {
     investment: { lumpSum: 100000, monthly: 15000, years: 20, annualReturnPct: 11, inflationPct: 5.5, feePct: 0.5 },
     education: { childAge: 5, targetAge: 18, costToday: 2500000, educationInflationPct: 8, currentSavings: 200000, annualReturnPct: 10 },
     retirement: { currentAge: 40, retirementAge: 60, currentSavings: 3000000, monthlySaving: 30000, annualReturnPct: 10, monthlySpendingToday: 80000, inflationPct: 5.5, lifeExpectancy: 88 },
-    house: { price: 12000000, deposit: 2400000, annualRatePct: 8.8, years: 20, annualRunningCostPct: 1, monthlyRent: 35000, rentInflationPct: 5, homeAppreciationPct: 6 },
+    house: { price: 12000000, deposit: 2400000, annualRatePct: 8.8, years: 20, annualRunningCostPct: 1, monthlyRent: 35000, rentInflationPct: 5, homeAppreciationPct: 6, buyingCostsPct: 7, sellingCostsPct: 2, depositReturnPct: 8 },
     car: { price: 1200000, deposit: 200000, annualRatePct: 9.5, years: 5 },
   },
 };
@@ -153,6 +153,9 @@ export function HouseCalc({ country }) {
         <Field label="Rent for a similar home (monthly)" value={v.monthlyRent} onChange={set('monthlyRent')} />
         <Field label="Rent inflation" suffix="% a year" value={v.rentInflationPct} onChange={set('rentInflationPct')} step={0.5} />
         <Field label="Home appreciation" suffix="% a year" value={v.homeAppreciationPct} onChange={set('homeAppreciationPct')} step={0.5} />
+        <Field label={country === 'india' ? 'Buying costs (stamp duty, registration)' : 'Buying costs (closing)'} suffix="% of price" value={v.buyingCostsPct} onChange={set('buyingCostsPct')} step={0.5} />
+        <Field label="Selling costs" suffix="% of sale price" value={v.sellingCostsPct} onChange={set('sellingCostsPct')} step={0.5} />
+        <Field label="Deposit could earn if invested" suffix="% a year" value={v.depositReturnPct} onChange={set('depositReturnPct')} step={0.5} />
       </div>
       <div className="calc-results">
         <Result label="Monthly loan payment" value={money(r.payment, country)} />
@@ -160,7 +163,7 @@ export function HouseCalc({ country }) {
         <Result label="Total interest over the loan" value={money(r.totalInterest, country)} />
         <Result label="Rent-vs-buy break-even" value={r.breakEvenYear ? `year ${r.breakEvenYear}` : 'beyond 40 years'} note="Stay shorter than this and renting usually wins (simplified model)" />
       </div>
-      <p className="assumptions">Break-even compares cumulative owning cost net of equity against cumulative rent. It ignores deposit opportunity cost, buying/selling fees and tax effects — treat it as a guide, not a verdict.</p>
+      <p className="assumptions">Break-even compares cumulative owning cost — deposit, {money(r.buyingCosts, country)} buying costs, loan payments, running costs, and the return the deposit could have earned invested — against cumulative rent, crediting equity recovered after selling costs. Tax effects are not included; treat it as a guide, not a verdict.</p>
     </div>
   );
 }
