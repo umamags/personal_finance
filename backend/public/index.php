@@ -28,7 +28,14 @@ function fail(string $message, int $status = 404): never
 }
 
 $store = new DataStore();
-$path = '/' . trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
+// When the API is served from a sub-folder (e.g. /personal_finance/backend/public/api/site),
+// REQUEST_URI still carries that folder. Strip the script's folder so routes match at any base path.
+$requestPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+if ($scriptDir !== '' && str_starts_with($requestPath, $scriptDir . '/')) {
+    $requestPath = substr($requestPath, strlen($scriptDir));
+}
+$path = '/' . trim($requestPath, '/');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     fail('Method not allowed', 405);

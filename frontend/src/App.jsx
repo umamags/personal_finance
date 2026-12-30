@@ -96,9 +96,15 @@ export default function App() {
     body = (
       <div className="card">
         <h2>Can't reach the PHP API</h2>
-        <p>{error}. Start it from the project folder:</p>
-        <pre>php -S localhost:8000 -t backend/public backend/public/index.php</pre>
-        <p>Then reload. The React dev server proxies <code>/api</code> to port 8000.</p>
+        {import.meta.env.DEV ? (
+          <>
+            <p>{error}. Start it from the project folder:</p>
+            <pre>php -S localhost:8000 -t backend/public backend/public/index.php</pre>
+            <p>Then reload. The React dev server proxies <code>/api</code> to port 8000.</p>
+          </>
+        ) : (
+          <p>{error}. Please try again later.</p>
+        )}
       </div>
     );
   } else if (!site) {
