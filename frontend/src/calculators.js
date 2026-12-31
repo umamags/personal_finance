@@ -3,12 +3,17 @@
 // Rates are annual percentages (7 means 7%). Money amounts are in whatever
 // currency the caller uses; the functions are currency-agnostic.
 
-const monthlyRate = (annualPct) => annualPct / 100 / 12;
+// One convention everywhere (Batch 1 audit): an annual *return* is an
+// effective annual rate, so 7% for 30 years is 1.07^30 in the chapters,
+// the calculators and the cases alike. Loan *interest* stays nominal
+// annual/12, which is how amortising loans are actually quoted.
+const monthlyRate = (annualPct) => annualPct / 100 / 12; // loans
+const growthMonthlyRate = (annualPct) => Math.pow(1 + annualPct / 100, 1 / 12) - 1; // returns
 
 /** Future value of a lump sum plus monthly contributions (start of month). */
 export function investment({ lumpSum = 0, monthly = 0, years, annualReturnPct, inflationPct = 0, feePct = 0 }) {
   const netReturn = annualReturnPct - feePct;
-  const r = monthlyRate(netReturn);
+  const r = growthMonthlyRate(netReturn);
   const months = Math.round(years * 12);
   let balance = lumpSum;
   const series = [{ year: 0, balance, contributed: lumpSum }];
@@ -55,7 +60,7 @@ export function education({ childAge, targetAge, costToday, educationInflationPc
   const futureCost = costToday * Math.pow(1 + educationInflationPct / 100, years);
   const grownSavings = currentSavings * Math.pow(1 + annualReturnPct / 100, years);
   const shortfall = Math.max(0, futureCost - grownSavings);
-  const r = monthlyRate(annualReturnPct);
+  const r = growthMonthlyRate(annualReturnPct);
   const months = years * 12;
   let monthlyNeeded = 0;
   if (shortfall > 0 && months > 0) {
@@ -82,8 +87,8 @@ export function retirement({ currentAge, retirementAge, currentSavings = 0, mont
   const pot = acc.finalValue;
   const spendingAtRetirement = monthlySpendingToday * Math.pow(1 + inflationPct / 100, yearsToRetire);
   const postReturn = postRetirementReturnPct ?? Math.max(0, annualReturnPct - 2);
-  const r = monthlyRate(postReturn);
-  const inflM = monthlyRate(inflationPct);
+  const r = growthMonthlyRate(postReturn);
+  const inflM = growthMonthlyRate(inflationPct);
   let balance = pot;
   let spending = spendingAtRetirement;
   let months = 0;

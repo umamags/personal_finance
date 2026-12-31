@@ -8,13 +8,17 @@ const near = (actual, expected, tol = 1) =>
 test('investment: monthly contributions, hand-checked', () => {
   // $300/month, 10 years, 7% — matches the graduate case (US variant B).
   const r = investment({ monthly: 300, years: 10, annualReturnPct: 7 });
-  near(r.finalValue, 52228, 2);
+  near(r.finalValue, 51606, 2);
   assert.equal(r.contributed, 36000);
 });
 
-test('investment: lump sum compounds annually-equivalent monthly', () => {
-  const r = investment({ lumpSum: 10000, years: 1, annualReturnPct: 12 });
-  near(r.finalValue, 10000 * Math.pow(1.01, 12), 0.01);
+test('investment: annual return is an effective annual rate', () => {
+  // Same convention as the chapters: 7% for 30 years is 1.07^30,
+  // so 100,000 becomes about 761,226 in calculator and chapter alike.
+  const r = investment({ lumpSum: 100000, years: 30, annualReturnPct: 7 });
+  near(r.finalValue, 100000 * Math.pow(1.07, 30), 1);
+  const oneYear = investment({ lumpSum: 10000, years: 1, annualReturnPct: 12 });
+  near(oneYear.finalValue, 11200, 0.01);
 });
 
 test('investment: inflation converts to todays money', () => {
